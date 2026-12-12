@@ -1,0 +1,21 @@
+<!doctype html>
+{% set theme = request.cookies.get('theme') if request.cookies.get('theme') in ('light', 'dark') else 'auto' %}
+<html lang="en"{% if theme != 'auto' %} data-theme="{{ theme }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cerberus · log in</title>
+{% include "_icons.html" %}
+  <link rel="stylesheet" href="{{ asset('app.css') }}">
+</head>
+<body class="login">
+  <form method="post" action="/login" class="login-box">
+    {% with size=64 %}{% include "_crest.html" %}{% endwith %}
+    <h1>Cerberus</h1>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>Password <input type="password" name="password" autofocus required autocomplete="current-password"></label>
+    <button type="submit">Log in</button>
+  </form>
+</body>
+</html>

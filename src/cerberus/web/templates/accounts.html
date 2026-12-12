@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Accounts · Cerberus{% endblock %}
+{% block main %}
+<h1>Accounts</h1>
+<p class="dim">The accounts in mail-archiver. Cerberus reads mail only from accounts switched on here. An account added to mail-archiver later starts <b>off</b>. The default tag will be suggested for tasks and events from that account (M3).</p>
+<p class="dim small">Last fetch: {{ status.last_fetch }}{% if not status.worker_running %} · <span class="warn-text">the worker isn't running</span>{% endif %}</p>
+<table class="list">
+  <thead><tr><th>Account</th><th>Kind</th><th>Synced by mail-archiver</th><th>Mails (7 days)</th><th>Read by Cerberus</th><th>Default tag</th><th></th></tr></thead>
+  <tbody>
+  {% for a in accounts %}
+    <tr>
+      <td><b>{{ a['name'] or "" }}</b><div class="dim small">{{ a['address'] }}</div></td>
+      <td>{{ a['provider'] }}{% if a['provider'] == 'IMPORT' %}<div class="dim small">one-off import, no new mail</div>{% endif %}</td>
+      <td class="nowrap">{{ local(a['last_sync']) if a['last_sync'] else "never" }}{% if not a['archiver_on'] %}<div class="warn-text small">off in mail-archiver</div>{% endif %}</td>
+      <td>{{ a['week'] }}</td>
+      <td colspan="3">
+        <form method="post" action="/accounts/{{ a['id'] }}" class="inline">
+          <label class="check"><input type="checkbox" name="enabled" value="1"{% if a['enabled'] %} checked{% endif %}> on</label>
+          <input name="default_tag" value="{{ a['default_tag'] or '' }}" placeholder="e.g. work" size="12">
+          <button type="submit">Save</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="empty">No accounts yet. The worker lists them at its first fetch.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2 id="chats">Chats <span class="dim small">WhatsApp and Signal, from the message archiver</span></h2>
+{% if not chats_set_up %}
+  <p class="dim">Not set up: <code>MESSAGE_ARCHIVER_URL</code>, and for the worker <code>MESSAGE_ARCHIVER_TOKEN</code> (the archiver's read token).</p>
+{% else %}
+<p class="dim small">Cerberus reads a chat only while it's switched on here; new chats start <b>on</b>. Chats you hide from LLMs in the archiver never arrive.
+  Showing {{ "all chats" if show_all else "chats active in the last 30 days" }} ({{ chats|length }} of {{ chat_total }}).</p>
+<form method="get" action="/accounts#chats" class="toolbar">
+  <input type="search" name="q" value="{{ q }}" placeholder="chat name">
+  {% if show_all %}<input type="hidden" name="chats" value="all">{% endif %}
+  <button type="submit">Search</button>
+  <a href="/accounts?chats={{ '' if show_all else 'all' }}{{ '&q=' ~ q|urlencode if q else '' }}#chats">{{ "only the last 30 days" if show_all else "show all" }}</a>
+</form>
+<table class="list">
+  <thead><tr><th>Chat</th><th>Network · account</th><th>Kind</th><th>Last message</th><th>Chat-days read</th><th>Read by Cerberus</th></tr></thead>
+  <tbody>
+  {% for c in chats %}
+    <tr>
+      <td><b>{{ c['name'] }}</b></td>
+      <td>{{ networks.get(c['network'], c['network']) }} · {{ c['account'] or '?' }}</td>
+      <td>{{ chat_kinds.get(c['kind'], c['kind']) }}</td>
+      <td class="nowrap">{{ local(c['last_message']) if c['last_message'] else "–" }}</td>
+      <td>{{ c['days'] }}</td>
+      <td>
+        <form method="post" action="/chats/{{ c['id'] }}" class="inline">
+          <input type="hidden" name="q" value="{{ q }}">{% if show_all %}<input type="hidden" name="chats" value="all">{% endif %}
+          <label class="check"><input type="checkbox" name="enabled" value="1"{% if c['enabled'] %} checked{% endif %}> on</label>
+          <button type="submit" class="secondary">Save</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="empty">No chats {{ "found" if q else "yet: the night run (or Check now) lists them" }}.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

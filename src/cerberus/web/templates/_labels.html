@@ -1,0 +1,26 @@
+{# The six answers and my corrections (labels); for a mail or a chat-day `m`. #}
+  <section class="card">
+    <h2>The model's answers, and your corrections</h2>
+    {% set d = dec[m['id']] %}
+    <form method="post" action="/mail/{{ m['id'] }}/labels">{% if from_incoming %}<input type="hidden" name="from" value="incoming">{% endif %}
+      <table class="list small">
+        <thead><tr><th>Question</th><th>Model</th><th>Your answer</th></tr></thead>
+        <tbody>
+        {% for qid, opts in options.items() %}
+          {% set a = d.get(qid) %}
+          <tr>
+            <td>{{ labels[qid] }}</td>
+            <td>{% if a %}
+              {% if qid == "injection" %}{{ model_answer(qid, a, threshold) }} <span class="dim">({{ "%.2f"|format(a.value) }})</span>
+              {% elif qid == "importance" %}{{ a.answer }} <span class="dim">({{ "%.1f"|format(a.value) }} of 4)</span>
+              {% else %}{{ a.answer }} <span class="dim">({{ "%.2f"|format(a.value or 0) }})</span>{% endif %}
+            {% else %}<span class="dim">–</span>{% endif %}</td>
+            <td><select name="{{ qid }}"><option value="">–</option>{% for o in opts %}<option{% if lab.get(qid) == o %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="dim small">Set only what the model got wrong (or confirm what it got right). "–" means no label. These become the test set for <code>cerberus eval</code>.</p>
+      <button type="submit">Save my answers</button>
+    </form>
+  </section>

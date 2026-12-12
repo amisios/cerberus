@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}File · Cerberus{% endblock %}
+{% block main %}
+{% set from_incoming = request.query_params.get('from') == 'incoming' %}
+<p><a href="/incoming?show=all" data-back="incoming">← Incoming</a></p>
+<div class="mail-head">
+  <h1>{{ m['subject'] or "File" }}</h1>
+  <p>
+    {% if m['status'] == 'waiting' %}<span class="badge res-waiting">{{ "waiting for the reader" if m['attachments_read'] == 0 else "waiting for the filter" }}</span>
+    {% else %}<span class="badge res-{{ m['result'] }}">{{ m['result'] }}</span>{% endif %}
+    <span class="dim">{{ m['result_reason'] or "" }}</span>
+    {% if m['extract_result'] %}<span class="pill">fields: {{ m['extract_result'] }}</span>{% endif %}
+  </p>
+  {% if m['status'] == 'decided' and m['result'] != 'passed' and not m['released'] %}
+    <form method="post" action="/mail/{{ m['id'] }}/release" class="inline">{% if from_incoming %}<input type="hidden" name="from" value="incoming">{% endif %}
+      <button type="submit" class="{{ 'danger-btn' if m['result'] == 'suspicious' else 'secondary' }}">Release: look for tasks and events anyway</button>
+      {% if m['result'] == 'suspicious' %}<span class="warn-text small">The text in it looked like instructions for an AI. Its proposals will carry a warning.</span>{% endif %}
+    </form>
+  {% elif m['released'] %}<p class="small dim">Released by {{ {"llm": "the LLM", "bot": "you, in the Telegram bot"}.get(m['released_by'], "you") }}{% if not m['extracted_at'] %}; waiting for the worker{% endif %}.</p>{% endif %}
+  <dl class="kv">
+    <dt>Sent</dt><dd>{{ local(m['sent_at']) }} · sent to the Telegram bot{% if signals.forwarded %} · <b>forwarded</b> (someone else's){% endif %}</dd>
+    {% if signals.caption %}<dt>{{ "Caption (someone else's)" if signals.forwarded else "Your note" }}</dt><dd>{{ signals.caption }}</dd>{% endif %}
+    {% if proposals %}<dt>Proposals</dt><dd>{% for p in proposals %}#{{ p['id'] }} {{ p['title'] }} <span class="dim">({{ p['status'] }})</span>{% if not loop.last %} · {% endif %}{% endfor %} · <a href="/incoming?show=all">Incoming</a></dd>{% endif %}
+  </dl>
+</div>
+
+<div class="mail-cols">
+  {% include "_labels.html" %}
+
+  <section class="card thread">
+    <h2>What was read <span class="dim small">the pages as the reader saw them, and its text: what the filter and the field-filler read</span></h2>
+    {% for r in read %}
+      <div class="bubble current">
+        <div class="bubble-head"><b>{{ r['name'] }}</b> <span class="dim">{{ r['kind'] }}{% if (r['total'] or 0) > 1 %} · {{ r['pages'] }} of {{ r['total'] }} pages read{% endif %} · {{ r['model'] }}</span></div>
+        {% if r['error'] %}<p class="warn-text">Could not be read: {{ r['error'] }}</p>{% endif %}
+        <div class="file-pages">
+          {% for p in pages.get(r['n'], []) %}<a href="/mail/{{ m['id'] }}/page/{{ r['n'] }}/{{ p }}" target="_blank" rel="noopener"><img src="/mail/{{ m['id'] }}/page/{{ r['n'] }}/{{ p }}" alt="page {{ p }}" loading="lazy"></a>{% endfor %}
+        </div>
+        {% if r['text'] is none and not r['error'] %}<p class="dim">The text was deleted after {{ keep_months }} months.</p>
+        {% elif r['text'] is not none %}<pre class="mailtext">{{ r['text'] or "(no text found)" }}</pre>{% endif %}
+      </div>
+    {% else %}
+      <p class="dim">Not read yet.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

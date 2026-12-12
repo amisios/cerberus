@@ -1,0 +1,21 @@
+{% set ns = namespace(any=false) %}
+{% for name, rows in groups.items() %}
+  {% if rows %}
+    {% set ns.any = true %}
+    <section class="group group-{{ name|lower|replace(' ', '-') }}">
+      <h2>{{ name }} <span class="count">{{ rows|length }}</span></h2>
+      <ul class="rows">
+        {% for r in rows %}
+          {% set t = r.task %}
+          <li class="row{% if r.done %} done{% endif %}{% if event_tag in t.tags %} is-event{% endif %}"
+              hx-get="/details/{{ t.id }}?from=tasks{% if t.recurrence and r.day %}&occ={{ r.day }}{% endif %}" hx-target="#details-body" hx-trigger="click" tabindex="0">
+            <span class="title">{% if t.recurrence %}<span class="icon" title="recurring">↻</span>{% endif %}{{ t.title }}</span>
+            <span class="when">{% if r.when %}{{ "due" if r.kind == "due" else "planned" }} {{ r.when|when(today) }}{% endif %}</span>
+            <span class="tags">{% for tg in t.tags if tg != "task" %}<span class="tag">{{ tg }}</span>{% endfor %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endfor %}
+{% if not ns.any %}<p class="empty">Nothing here.</p>{% endif %}

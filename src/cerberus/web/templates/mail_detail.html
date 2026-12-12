@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Mail · Cerberus{% endblock %}
+{% block main %}
+{% set from_incoming = request.query_params.get('from') == 'incoming' %}
+<p>{% if from_incoming %}<a href="/incoming" data-back="incoming">← Incoming</a>{% else %}<a href="/mail" data-back="mail">← Filter</a>{% endif %}</p>
+<div class="mail-head">
+  <h1>{{ m['subject'] or "(no subject)" }}</h1>
+  <p>
+    {% if m['status'] == 'duplicate' %}<span class="badge res-duplicate">duplicate</span>
+    {% elif m['status'] == 'waiting' %}<span class="badge res-waiting">waiting for the model</span>
+    {% else %}<span class="badge res-{{ m['result'] }}">{{ m['result'] }}</span>{% endif %}
+    <span class="dim">{{ m['result_reason'] or "" }}</span>
+    {% if m['extract_result'] %}<span class="pill">fields: {{ m['extract_result'] }}</span>{% if 'item' in m['extract_result'] or 'invitation' in m['extract_result'] %} <a href="/incoming?show=all" class="small">see Incoming</a>{% endif %}{% endif %}
+  </p>
+  {% if m['status'] == 'decided' and m['result'] != 'passed' and not m['released'] %}
+    <form method="post" action="/mail/{{ m['id'] }}/release" class="inline">{% if from_incoming %}<input type="hidden" name="from" value="incoming">{% endif %}
+      <button type="submit" class="{{ 'danger-btn' if m['result'] == 'suspicious' else 'secondary' }}">Release: look for tasks and events anyway</button>
+      {% if m['result'] == 'suspicious' %}<span class="warn-text small">This mail looked like it contains instructions for an AI. Its proposals will carry a red warning.</span>{% endif %}
+    </form>
+  {% elif m['released'] %}<p class="small dim">Released by {{ "the LLM" if m['released_by'] == 'llm' else "you" }}{% if not m['extracted_at'] %}; waiting for the worker{% endif %}.</p>{% endif %}
+  <dl class="kv">
+    <dt>From</dt><dd>{{ m['from_name'] }} &lt;{{ m['from_addr'] }}&gt;{% if m['outgoing'] %} · sent by me{% endif %}</dd>
+    <dt>To</dt><dd>{{ to|join(", ") }}{% if cc %} · cc {{ cc|join(", ") }}{% endif %}</dd>
+    <dt>Sent</dt><dd>{{ local(m['sent_at']) }}</dd>
+    <dt>Account</dt><dd>{{ m['account_name'] or m['account_address'] }} · folder {{ m['folder'] }}</dd>
+    {% if attachments %}<dt>Attachments</dt><dd>{% for a in attachments %}{{ a.name }} <span class="dim">({{ a.type }})</span>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    <dt>Checks without a model</dt><dd>
+      SPF {{ signals.spf or "–" }} · DKIM {{ signals.dkim or "–" }} · DMARC {{ signals.dmarc or "–" }}
+      {% if signals.list_unsubscribe %} · has an unsubscribe link{% endif %}
+      {% if signals.sender_seen_before %} · sender seen before{% else %} · new sender{% endif %}
+      {% if signals.i_wrote_to_sender %} · I wrote to them{% endif %}
+      {% if signals.spam_folder %} · <b>in the spam folder</b>{% endif %}
+      {% if not signals.headers_available %} · <span class="warn-text">headers not available</span>{% endif %}
+    </dd>
+    {% if flags %}{% set bulk = signals.list_unsubscribe %}{% set wcls = "dim" if bulk else "warn-text" %}<dt>Cleaning</dt><dd>
+      {% if flags.hidden_html_chars %}<span class="{{ wcls }}">{{ flags.hidden_html_chars }} characters of hidden text removed</span> · {% endif %}
+      {% if flags.parts_differ %}<span class="{{ wcls }}">the plain and HTML versions differ ({{ (flags.parts_differ * 100)|round|int }}%)</span> · {% endif %}
+      {% if flags.invisible_chars %}<span class="{{ wcls }}">{{ flags.invisible_chars }} invisible characters removed</span> · {% endif %}
+      {% if bulk and (flags.hidden_html_chars or flags.parts_differ or flags.invisible_chars) %}<span class="dim">(common in newsletters: hidden preview text)</span> · {% endif %}
+      {% if flags.forwarded %}forwarded mail, kept whole · {% endif %}
+      {% if flags.quotes_cut %}quoted earlier mails cut · {% endif %}
+      {% if flags.truncated %}shortened · {% endif %}
+      {% if flags.duplicate_reason %}duplicate: {{ flags.duplicate_reason }}{% endif %}
+    </dd>{% endif %}
+    {% if dups %}<dt>Copies</dt><dd>{% for d in dups %}<a href="/mail/{{ d['id'] }}">#{{ d['id'] }}</a> ({{ d['folder'] }}){% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    {% if m['duplicate_of'] %}<dt>Original</dt><dd><a href="/mail/{{ m['duplicate_of'] }}">#{{ m['duplicate_of'] }}</a></dd>{% endif %}
+    {% if archiver_link %}<dt>Original mail</dt><dd><a href="{{ archiver_link }}" target="_blank" rel="noopener noreferrer">open in mail-archiver</a></dd>{% endif %}
+  </dl>
+</div>
+
+<div class="mail-cols">
+  {% include "_labels.html" %}
+
+  <section class="card thread">
+    <h2>{% if thread|length > 1 %}Thread ({{ thread|length }} mails){% else %}Text{% endif %} <span class="dim small">cleaned: what the model reads</span></h2>
+    {% for t in thread %}
+      <div class="bubble{% if t['outgoing'] %} mine{% endif %}{% if t['id'] == m['id'] %} current{% endif %}">
+        <div class="bubble-head">
+          <b>{{ t['from_name'] or t['from_addr'] }}</b> <span class="dim">{{ local(t['sent_at']) }}</span>
+          {% if t['id'] != m['id'] %}<a href="/mail/{{ t['id'] }}" class="small">open</a>{% endif %}
+          {% if t['result'] %}<span class="badge res-{{ t['result'] }}">{{ t['result'] }}</span>{% endif %}
+        </div>
+        <pre class="mailtext">{{ t['text_clean'] or "(empty)" }}</pre>
+      </div>
+    {% endfor %}
+    {% if read %}
+      <h2>Read from the attachments <span class="dim small">what the reader saw in the PDFs and pictures; the filter and the field-filler read it with the mail</span></h2>
+      {% for r in read %}
+        <div class="bubble current">
+          <div class="bubble-head"><b>{{ r['name'] }}</b> <span class="dim">{{ r['kind'] }}{% if (r['total'] or 0) > 1 %} · {{ r['pages'] }} of {{ r['total'] }} pages read{% endif %} · {{ r['model'] }}</span></div>
+          {% if r['error'] %}<p class="warn-text">Could not be read: {{ r['error'] }}</p>
+          {% elif r['text'] is none %}<p class="dim">The text was deleted after the keep period.</p>
+          {% else %}<pre class="mailtext">{{ r['text'] or "(no text found)" }}</pre>{% endif %}
+        </div>
+      {% endfor %}
+    {% elif m['attachments_read'] == 0 %}<p class="dim small">Its attachments wait for the reader.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

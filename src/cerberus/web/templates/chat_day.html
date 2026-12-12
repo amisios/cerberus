@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Chat · Cerberus{% endblock %}
+{% block main %}
+{% set from_incoming = request.query_params.get('from') == 'incoming' %}
+<p>{% if from_incoming %}<a href="/incoming" data-back="incoming">← Incoming</a>{% else %}<a href="/mail?src=chats" data-back="mail">← Filter: chats</a>{% endif %}</p>
+<div class="mail-head">
+  <h1>{{ m['subject'] or "(chat)" }} <span class="dim small">{{ day_label }}</span></h1>
+  <p>
+    {% if m['status'] == 'waiting' %}<span class="badge res-waiting">waiting for the model</span>
+    {% else %}<span class="badge res-{{ m['result'] }}">{{ m['result'] }}</span>{% endif %}
+    <span class="dim">{{ m['result_reason'] or "" }}</span>
+    {% if m['extract_result'] %}<span class="pill">fields: {{ m['extract_result'] }}</span>{% endif %}
+  </p>
+  {% if m['status'] == 'decided' and m['result'] != 'passed' and not m['released'] %}
+    <form method="post" action="/mail/{{ m['id'] }}/release" class="inline">{% if from_incoming %}<input type="hidden" name="from" value="incoming">{% endif %}
+      <button type="submit" class="{{ 'danger-btn' if m['result'] == 'suspicious' else 'secondary' }}">Release: look for tasks and events anyway</button>
+      {% if m['result'] == 'suspicious' %}<span class="warn-text small">This chat-day looked like it contains instructions for an AI. Its proposals will carry a red warning.</span>{% endif %}
+    </form>
+  {% elif m['released'] %}<p class="small dim">Released by {{ "the LLM" if m['released_by'] == 'llm' else "you" }}{% if not m['extracted_at'] %}; waiting for the worker{% endif %}.</p>{% endif %}
+  <dl class="kv">
+    <dt>Chat</dt><dd>{{ networks.get(chat['network'], chat['network']) if chat else '' }} · {{ kinds.get(chat['kind'], chat['kind']) if chat else '' }} · my account {{ chat['account'] if chat else '' }}</dd>
+    <dt>Day</dt><dd>{{ window }} · {{ m['n_messages'] }} messages ({{ m['n_mine'] }} mine){% if signals.partial %} · <b>read before the day was over</b>{% endif %}</dd>
+    <dt>Checks without a model</dt><dd>
+      {% if signals.strangers %}<span class="warn-text">{{ signals.strangers }} sender{{ "s" if signals.strangers != 1 else "" }} not in my contacts</span>{% else %}everyone is in my contacts{% endif %}
+      {% if signals.forwarded %} · <span class="warn-text">{{ signals.forwarded }} forwarded{% if signals.forwarded_many %} ({{ signals.forwarded_many }} many times){% endif %}</span>{% endif %}
+      {% if signals.events %} · {{ signals.events }} WhatsApp event{{ "s" if signals.events != 1 else "" }}{% endif %}
+    </dd>
+    {% if m['text_removed'] %}<dt>Text</dt><dd class="dim">deleted after {{ keep_months }} months (still in the archiver)</dd>{% endif %}
+    {% if archiver_link %}<dt>Original chat</dt><dd><a href="{{ archiver_link }}" target="_blank" rel="noopener noreferrer">open in the message archiver</a></dd>{% endif %}
+    {% if proposals %}<dt>Proposals</dt><dd>{% for p in proposals %}<a href="/incoming?show=all">#{{ p['id'] }} {{ p['title'] }}</a> <span class="dim small">({{ p['status'] }})</span>{% if not loop.last %} · {% endif %}{% endfor %}</dd>{% endif %}
+  </dl>
+</div>
+
+<div class="mail-cols">
+  {% include "_labels.html" %}
+
+  <section class="card thread">
+    <h2>Messages <span class="dim small">cleaned: what the model reads. Grey = earlier messages, context only.</span></h2>
+    {% for line in context %}<div class="chatline context">{{ line }}</div>{% endfor %}
+    {% if context %}<div class="chatsep">new messages</div>{% endif %}
+    {% for line in lines %}<div class="chatline{% if '] me: ' in line %} mine{% endif %}">{{ line }}</div>{% else %}
+      <pre class="mailtext">{{ m['text_clean'] or "(empty)" }}</pre>{% endfor %}
+  </section>
+</div>
+{% endblock %}

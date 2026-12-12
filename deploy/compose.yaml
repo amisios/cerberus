@@ -1,0 +1,104 @@
+# Copy this folder to the server's deploy folder, next to a .env made from ../.env.example.
+# Then: docker compose up -d   (the image is built in the repository: docker build -t cerberus .)
+#
+# web:    the web page, TaskNotes (read + ticking), backups.  Reaches nothing outside (firewall.sh).
+# worker: mail and chat fetching, the models, the bot's notes.  Reaches only mail-archiver, the message archiver
+#         and llama.cpp (firewall.sh).
+#         It never sees the vault.
+# bot:    the Telegram bot.  Reaches only Telegram's servers (firewall.sh) and the web part, through a network
+#         that has no way out at all (bot-internal). No database, no vault, no model. Photos and PDFs I send
+#         (M6) are downloaded from Telegram and handed to the web part, which keeps them in /data/files;
+#         the worker reads them from there.
+name: cerberus
+
+x-common: &common
+  image: cerberus:latest
+  restart: unless-stopped
+  env_file: .env
+  user: "${CERBERUS_UID:-10001}:${CERBERUS_GID:-10001}"
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  web:
+    <<: *common
+    command: ["cerberus", "serve"]
+    environment:          # fixed paths inside the container (override what .env might say)
+      TASKNOTES_DIR: /vault/TaskNotes
+      DATA_DIR: /data
+      BACKUP_DIR: /backups
+      WEB_BIND: 0.0.0.0
+      WEB_PORT: "8080"
+      MAIL_ARCHIVER_KEY: ""   # the web page never talks to mail-archiver (only links to it)
+      TELEGRAM_TOKEN: ""      # only the bot talks to Telegram
+      MESSAGE_ARCHIVER_TOKEN: ""   # only the worker reads the message archiver
+    volumes:
+      - ${HOST_TASKNOTES_DIR:?set HOST_TASKNOTES_DIR in .env}:/vault/TaskNotes
+      - ${HOST_DATA_DIR:?set HOST_DATA_DIR in .env}:/data
+      - ${HOST_BACKUP_DIR:?set HOST_BACKUP_DIR in .env}:/backups
+    ports:
+      - "${WEB_PUBLISH:?set WEB_PUBLISH in .env (LAN address:port)}:8080"
+    networks: [web, bot-internal]
+
+  worker:
+    <<: *common
+    command: ["cerberus", "worker"]
+    environment:
+      DATA_DIR: /data
+      WEB_PASSWORD: ""      # the worker has no web page
+      TELEGRAM_TOKEN: ""
+      INTERNAL_API_KEY: ""
+      CERBERUS_READ_TOKEN: ""     # only the web part serves the LLM tools (/api/v1, /mcp)
+      CERBERUS_DECIDE_TOKEN: ""
+    volumes:
+      - ${HOST_DATA_DIR:?set HOST_DATA_DIR in .env}:/data
+    networks: [worker]
+    healthcheck:
+      disable: true
+
+  bot:
+    <<: *common
+    command: ["cerberus", "bot"]
+    environment:
+      DATA_DIR: /tmp/bot                  # unused: the bot keeps nothing
+      CERBERUS_API_URL: http://web:8080   # through bot-internal
+      WEB_PASSWORD: ""
+      WEB_SECRET: ""
+      MAIL_ARCHIVER_KEY: ""
+      MESSAGE_ARCHIVER_TOKEN: ""
+      CERBERUS_READ_TOKEN: ""
+      CERBERUS_DECIDE_TOKEN: ""
+    networks: [bot, bot-internal]
+    depends_on: [web]
+    healthcheck:
+      disable: true
+
+# The four subnets must not overlap any other Docker network or the LAN/VPN on the server
+# (docker network inspect -f '{{.Name}} {{range .IPAM.Config}}{{.Subnet}} {{end}}' $(docker network ls -q)).
+# Change them in .env (WEB_SUBNET, WORKER_SUBNET, BOT_SUBNET, BOT_INTERNAL_SUBNET); firewall.sh reads the same values.
+networks:
+  web:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${WEB_SUBNET:-172.16.250.0/24}      # firewall.sh: no new outgoing connections at all
+  worker:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${WORKER_SUBNET:-172.16.251.0/24}   # firewall.sh: only mail-archiver, the message archiver, llama.cpp
+  bot:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${BOT_SUBNET:-172.16.252.0/24}      # firewall.sh: only Telegram's servers (HTTPS)
+  bot-internal:
+    driver: bridge
+    internal: true                  # no way out at all: only bot ↔ web
+    ipam:
+      config:
+        - subnet: ${BOT_INTERNAL_SUBNET:-172.16.253.0/24}

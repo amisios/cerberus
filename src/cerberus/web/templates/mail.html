@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Filter · Cerberus{% endblock %}
+{% block main %}
+<div class="statusbar">
+  <span>Fetched: {{ status.last_fetch }}</span>
+  <span>Last check by the model: {{ status.last_batch }}</span>
+  <span>Waiting for the model: <b>{{ status.waiting }}</b>{% if status.waiting %} (next try {{ status.next_batch }}){% endif %}</span>
+  {% if status.blocked %}<span class="warn-text">Waiting because another model is loaded: {{ status.blocked }}</span>{% endif %}
+  {% if status.busy %}<span>Working now: <b>{{ status.busy }}</b>, since {{ status.busy_since }}</span>{% endif %}
+  {% if not status.worker_running %}<span class="warn-text">The worker isn't running.</span>{% endif %}
+  <form method="post" action="/mail/check-now" class="inline"><button type="submit"{% if status.check_now %} disabled{% endif %}>{{ "Asked…" if status.check_now else "Check now" }}</button></form>
+</div>
+
+<nav class="src-switch" aria-label="Mail or chats">
+  <a class="{% if f.src != 'chats' %}active{% endif %}" href="{{ link(src='', result='', account='', kind='', money='') }}">Mail</a>
+  <a class="{% if f.src == 'chats' %}active{% endif %}" href="{{ link(src='chats', result='', account='', kind='', money='') }}">Chats <span class="dim small">WhatsApp · Signal</span></a>
+</nav>
+
+<nav class="result-tabs">
+  {% set total = (counts.get("suspicious", 0) + counts.get("filtered", 0) + counts.get("passed", 0) + counts.get("nothing", 0) + counts.get("waiting", 0)) %}
+  <a class="{% if not f.result %}active{% endif %}" href="{{ link(result='') }}">All <span class="count">{{ total }}</span></a>
+  {% for r, label in (("suspicious", "Suspicious"), ("filtered", "Filtered"), ("passed", "Passed"), ("nothing", "Nothing found"), ("waiting", "Waiting"), ("duplicate", "Duplicates")) if not (f.src == 'chats' and r == 'duplicate') %}
+    <a class="res-{{ r }}{% if f.result == r %} active{% endif %}" href="{{ link(result=r) }}">{{ label }} <span class="count">{{ counts.get(r, 0) }}</span></a>
+  {% endfor %}
+</nav>
+
+<form class="toolbar mail-filters" method="get" action="/mail">
+  <input type="hidden" name="result" value="{{ f.result }}">
+  {% if f.src == 'chats' %}<input type="hidden" name="src" value="chats">{% endif %}
+  <div class="period">
+    <span class="dim small">Period</span>
+    {% for val, label in periods %}<a class="period-btn{% if f.period == val %} active{% endif %}" href="{{ link(period=val) }}">{{ label }}</a>{% endfor %}
+    <label class="small">from <input type="date" name="from" value="{{ f.date_from }}"></label>
+    <label class="small">to <input type="date" name="to" value="{{ f.date_to }}"></label>
+  </div>
+  <div class="period">
+    <label>Account <select name="account"><option value="">all</option>
+      {% for a in accounts %}<option value="{{ a['id'] }}"{% if f.account == a['id']|string %} selected{% endif %}>{{ a['name'] or a['address'] }}</option>{% endfor %}
+    </select></label>
+    <label>Kind <select name="kind"><option value="">all</option>{% for o in options.kind %}<option{% if f.kind == o %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></label>
+    <label>Money <select name="money"><option value="">all</option>{% for o in options.money %}<option{% if f.money == o %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></label>
+    <label>Sort <select name="sort">{% for val, label in sorts.items() %}<option value="{{ val }}"{% if f.sort == val %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <input type="search" name="q" value="{{ f.q }}" placeholder="{{ 'chat name' if f.src == 'chats' else 'subject or sender' }}">
+    {% if f.period != "custom" and f.period != "7" %}<input type="hidden" name="period" value="{{ f.period }}">{% endif %}
+    <button type="submit">Filter</button>
+    <a class="small" href="/mail">reset</a>
+  </div>
+  {% set unit = "chat-day" if f.src == 'chats' else "mail" %}
+  <p class="dim small span-text">Showing {{ span_text }} · {{ rows|length }} {{ unit }}{{ "" if rows|length == 1 else "s" }}{% if rows|length >= 1000 %} (the first 1000){% endif %} · {{ sorts[f.sort]|lower }}{% if first_mail %} · {{ "chats" if f.src == 'chats' else "mail" }} kept since {{ first_mail }}{% endif %}</p>
+</form>
+
+{% if disagree %}
+<p class="dim small">Your corrections so far:
+  {% for q, bad, n in disagree %}<span class="pill">{{ labels[q] }}: {{ bad }} of {{ n }} differ</span>{% endfor %}
+</p>
+{% endif %}
+
+<div class="table-scroll">
+<table class="list mail-table">
+  <thead><tr>
+    {% if f.src == 'chats' %}<th>Day</th><th>Chat</th><th>Messages</th><th>Checks</th>
+    {% else %}<th>Sent</th><th>From</th><th>Subject</th>{% endif %}<th title="Hidden instructions for an AI (probability)">AI instr.</th>
+    <th>Kind</th><th>Money</th><th><a href="{{ link(sort='' if f.sort == 'importance' else 'importance') }}" title="sort by importance">Importance{{ " ↓" if f.sort == "importance" else "" }}</a></th><th>Appointment</th><th>To do</th><th>Result</th>
+  </tr></thead>
+  <tbody>
+  {% for m in rows %}
+    {% set d = dec[m['id']] %}
+    {% set l = lab[m['id']] %}
+    <tr class="res-row-{{ m['result'] or m['status'] }}" id="m-{{ m['id'] }}">
+      {% if f.src == 'chats' %}{% set sg = signals_of(m) %}
+      <td class="nowrap"><a href="/mail/{{ m['id'] }}">{{ chat_day_label(m['chat_day']) }}</a>{% if sg.partial %}<div class="dim small">day not over</div>{% endif %}</td>
+      <td class="subject"><a href="/mail/{{ m['id'] }}">{{ m['subject'] or "(chat)" }}</a><div class="dim small">{{ networks.get(m['chat_network'], m['chat_network']) }} · {{ m['chat_account'] or '' }} · {{ chat_kinds.get(m['chat_kind'], m['chat_kind']) }}</div></td>
+      <td class="num">{{ m['n_messages'] }}<div class="dim small">{{ m['n_mine'] }} mine</div></td>
+      <td class="small">{% if sg.strangers %}<span class="warn-text">{{ sg.strangers }} not in contacts</span><br>{% endif %}{% if sg.forwarded %}<span class="warn-text">{{ sg.forwarded }} forwarded</span><br>{% endif %}{% if sg.events %}{{ sg.events }} event{{ "s" if sg.events != 1 else "" }}{% endif %}</td>
+      {% else %}
+      <td class="nowrap"><a href="/mail/{{ m['id'] }}">{{ local(m['sent_at']) }}</a><div class="dim small">{{ m['account_name'] or m['account_address'] or '' }}</div></td>
+      <td class="from">{% if m['outgoing'] %}<span class="pill">sent by me</span> {% endif %}{{ m['from_name'] or m['from_addr'] }}{% if m['from_name'] %}<div class="dim small">{{ m['from_addr'] }}</div>{% endif %}</td>
+      <td class="subject"><a href="/mail/{{ m['id'] }}">{{ m['subject'] or "(no subject)" }}</a></td>
+      {% endif %}
+      {% set inj = d.get('injection') %}
+      <td class="num{% if inj and inj.value >= threshold %} warn-text{% endif %}">{{ "%.2f"|format(inj.value) if inj else "" }}{% if 'injection' in l %} <span class="lab" title="your label">✎{{ l.injection }}</span>{% endif %}</td>
+      {% for qid in ("kind", "money", "importance", "appointment", "todo") %}
+        {% set a = d.get(qid) %}
+        <td>{% if a %}{% if qid == "importance" %}{{ a.answer }} <span class="dim small">{{ "%.1f"|format(a.value) }}</span>{% elif a.answer not in ("none",) %}{{ a.answer }}{% else %}<span class="dim">–</span>{% endif %}{% endif %}{% if qid in l %} <span class="lab" title="your label">✎{{ l[qid] }}</span>{% endif %}</td>
+      {% endfor %}
+      <td>
+        {% if m['status'] == 'waiting' %}<span class="badge res-waiting">waiting</span>
+        {% elif m['status'] == 'duplicate' %}<span class="badge res-duplicate" title="{{ m['result_reason'] }}">duplicate</span>
+        {% else %}<span class="badge res-{{ m['result'] }}" title="{{ m['result_reason'] or '' }}">{{ m['result'] }}</span>{% endif %}
+        {% if m['extract_result'] %}<div class="dim small">{{ m['extract_result'] }}</div>{% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="11" class="empty">{{ "No chat-days here." if f.src == 'chats' else "No mail here." }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

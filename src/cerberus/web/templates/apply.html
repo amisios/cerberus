@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Apply a change · Cerberus{% endblock %}
+{% block main %}
+<h1>Apply a change</h1>
+<section class="card">
+  <p><span class="badge kind-change">changes an existing appointment</span>
+    <b>{{ "cancelled" if cancelled else "moved or changed" }}</b></p>
+  <p><b>{{ it['title'] }}</b> · {{ it['date'] or 'no date' }} {{ it['start_time'] or '' }}{% if it['end_time'] %}–{{ it['end_time'] }}{% endif %}{% if it['location'] %} · {{ it['location'] }}{% endif %}</p>
+  {% if it['mail_id'] %}<p class="small dim">From <a href="/mail/{{ it['mail_id'] }}">{{ it['subject'] or "the source" }}</a></p>{% endif %}
+</section>
+
+<form method="post" action="/incoming/{{ it['id'] }}/apply" class="card apply-form">
+  <h2>1. Which entry in TaskNotes?</h2>
+  {% for c in cands %}{% set t = c.task %}
+    <label class="apply-target">
+      <input type="radio" name="target" value="{{ t.id }}"{% if loop.first %} checked{% endif %}>
+      <input type="hidden" name="hash_{{ t.id }}" value="{{ t.file_hash }}">
+      <span><b>{{ t.title }}</b> <span class="small dim">— {{ c.why }}</span><br>
+        <span class="small">now: {% if t.recurrence %}{{ describe(t) }}{% else %}{{ (t.scheduled if t.scheduled is not none else t.due)|when(today) or "no date" }}{% endif %}{% if t.fields.get('location') %} · {{ t.fields.get('location') }}{% endif %} · {{ t.status or "open" }} · {{ "event" if event_tag in t.tags else "task" }}</span>
+        {% if t.recurrence %}<br><span class="small">which date of the series: <input type="date" name="occ_{{ t.id }}" value="{{ c.day or '' }}"></span>{% endif %}
+      </span>
+    </label>
+  {% else %}
+    <p class="dim">No entry found within two weeks of {{ it['date'] or "this date" }}. Change it in TaskNotes yourself, then dismiss the proposal in Incoming.</p>
+  {% endfor %}
+
+  {% if cands %}
+  <h2>2. What happens</h2>
+  <label class="apply-choice"><input type="radio" name="action" value="change"{% if not cancelled %} checked{% endif %}> moved or changed to:</label>
+  <div class="apply-values">
+    <label>Date <input type="date" name="day" value="{{ it['date'] or '' }}"></label>
+    <label>From / by <input type="time" name="start" value="{{ it['start_time'] or '' }}"></label>
+    <label>To <input type="time" name="end" value="{{ it['end_time'] or '' }}"></label>
+    <label class="grow">Place <input name="location" value="{{ it['location'] or '' }}" maxlength="120" placeholder="empty = keep the place"></label>
+  </div>
+  <label class="apply-choice"><input type="radio" name="action" value="cancel"{% if cancelled %} checked{% endif %}> cancelled <span class="small dim">(events only; for a repeat only the date chosen above)</span></label>
+  <p class="small dim">Nothing is written before you press Apply. The entry's old version is kept (Backups).</p>
+  <div class="inc-buttons"><button type="submit">Apply</button> <a href="/incoming">Back to Incoming</a></div>
+  {% else %}
+  <p><a href="/incoming">Back to Incoming</a></p>
+  {% endif %}
+</form>
+{% endblock %}

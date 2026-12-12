@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Calendar · Cerberus{% endblock %}
+{% block head %}<script src="{{ asset('vendor/fullcalendar.min.js') }}" defer></script>{% endblock %}
+{% block main %}
+<div class="toolbar">
+  <label>Time zone
+    <select id="tz" data-default="{{ default_tz }}">
+      <optgroup label="Common">
+        {% for z in common_zones %}<option value="{{ z }}"{% if z == default_tz %} selected{% endif %}>{{ z }}</option>{% endfor %}
+      </optgroup>
+      <optgroup label="All">
+        {% for z in zones %}<option value="{{ z }}">{{ z }}</option>{% endfor %}
+      </optgroup>
+    </select>
+  </label>
+  <label>Go to <input type="date" id="goto"></label>
+  <a class="button" href="/new?kind=event&back_to=calendar">+ New</a>
+  {% if obsidian_on() %}
+  <a class="button secondary" id="daily-note" href="/obsidian/daily" title="open the daily note in Obsidian">📓 Daily note</a>
+  <a class="button secondary" id="weekly-note" href="/obsidian/weekly" title="open the weekly note in Obsidian">📓 Weekly note</a>
+  {% endif %}
+  <span class="legend">
+    <span class="chip cb-task">task</span>
+    <span class="chip cb-event">event</span>
+    <span class="chip cb-due">deadline</span>
+    <span class="chip cb-done">done</span>
+    <span class="chip cb-cancelled">✕ cancelled</span>
+    <span class="chip cb-overlap-chip">overlap</span>
+  </span>
+</div>
+<div id="calendar"{% if obsidian_on() %} data-obsidian="1"{% endif %}></div>
+<div id="hover-card" class="hover-card" hidden></div>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('calendar.js') }}" defer></script>{% endblock %}

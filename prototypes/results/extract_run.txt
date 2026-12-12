@@ -1,0 +1,58 @@
+unloading leftover OpenJev (sleeping)
+
+=== Qwen3.8-27B (already loaded: False)
+# 1 ✓  92.3s  event 2026-12-01 14:00 'Meet Sam to go through the draft' @room 2.15
+# 2 ✗   0.3s  (none)   <- missing task 2026-12-15 None
+# 3 ✓   2.2s  event 2026-12-04 20:30 'Maria's birthday dinner' @at home
+# 6 ✓   0.3s  (none)
+# 7 ✓   2.2s  change 2026-12-02 10:00 'Appointment cancelled and rescheduled'
+# 8 ✓   0.3s  (none)
+# 9 ✗   0.3s  (none)   <- missing event 2026-11-29 ['19:00', '07:00']
+#10 ✗   0.3s  (none)   <- missing event null 15:00
+#11 ✓   0.3s  (none)
+#12 ✓   0.3s  (none)
+#13 ✓   0.3s  (none)
+#14 ✓   5.5s  event 2026-12-04 16:00 'Reading group' | task 2026-12-04 16:00 'Read sections 3-4 of the paper'
+#15 ✓   2.2s  task 2026-12-08 12:00 'Submit ethics form'
+#17 ✓   0.3s  (none)
+#18 ✓   0.4s  (none)
+--> Qwen3.8-27B: 12/15 as expected; first request 92.26s (includes loading)
+unloading Qwen3.8-27B: ok
+
+=== gemma-4-31B (already loaded: False)
+# 1 ✓  81.7s  event 2026-12-01 14:00 'Meet with Sam to go through the draft' @room 2.15
+# 2 ✓   1.5s  task 2026-12-15 'Pay invoice Nr. 2026-1184'
+# 3 ✗   1.5s  event 2026-12-05 20:30 'Maria's birthday dinner' @at home   <- missing event 2026-12-04 20:30
+# 6 ✓   0.4s  (none)
+# 7 ✓   2.3s  change 2026-11-29 'Termin' | event 2026-12-02 10:00 'Termin'
+# 8 ✓   0.4s  (none)
+# 9 ✓   1.4s  event 2026-11-29 07:00 'Coffee' @gnwsto meros
+#10 ✗   1.4s  event 2026-11-28 15:00 'Appointment'   <- missing event null 15:00
+#11 ✓   0.5s  (none)
+#12 ✓   0.4s  (none)
+#13 ✓   0.4s  (none)
+#14 ✓   2.5s  event 2026-12-04 16:00 'Reading group' | task 2026-12-04 16:00 'Read sections 3-4 of the paper for reading group'
+#15 ✓   1.4s  task 2026-12-08 12:00 'Submit ethics form'
+#17 ✓   0.4s  (none)
+#18 ✓   0.4s  (none)
+--> gemma-4-31B: 13/15 as expected; first request 81.74s (includes loading)
+unloading gemma-4-31B: ok
+
+=== Qwen3.8-Flash-Next (already loaded: False)
+# 1 ✓  23.8s  event 2026-12-01 14:00 'Meeting to review draft' @room 2.15
+# 2 ✓   4.5s  task 2026-12-15 'Pay invoice 2026-1184 (249.00 EUR)'
+# 3 ✓   3.7s  event 2026-12-04 20:30 'Maria's birthday dinner' @home
+# 6 ✓   3.2s  event None 'Workshop'
+# 7 ✓   3.5s  change 2026-12-02 10:00 'Reschedule appointment to next Wednesday'
+# 8 ✓   1.2s  (none)
+# 9 ✓   3.4s  event 2026-11-29 07:00 'Coffee at the usual place' @the usual place
+#10 ✗   0.9s  (none)   <- missing event null 15:00
+#11 ✓   0.9s  (none)
+#12 ✓   1.1s  (none)
+#13 ✓   1.5s  (none)
+#14 ✓   6.4s  event 2026-12-04 16:00 'Reading group' | task 2026-12-04 'Read sections 3-4 of the paper'
+#15 ✓   3.7s  task 2026-12-08 12:00 'Submit ethics form'
+#17 ✓   1.3s  (none)
+#18 ✓   1.1s  (none)
+--> Qwen3.8-Flash-Next: 14/15 as expected; first request 23.84s (includes loading)
+unloading Qwen3.8-Flash-Next: ok

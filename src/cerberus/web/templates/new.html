@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}{{ "Change repeat" if mode == 'repeat' else "New" }} · Cerberus{% endblock %}
+{% block main %}
+{% set repeat_mode = mode == 'repeat' %}
+<h1>{% if repeat_mode %}Change the repeat of “{{ task.title }}”{% else %}New task or event{% endif %}</h1>
+{% if error %}<p class="warn-text">{{ "Not saved" if repeat_mode else "Not created" }}: {{ error }}</p>{% endif %}
+{% if repeat_mode %}<p class="dim">Done and cancelled dates stay as they are. Only the days, the rhythm, the time and the end change.</p>
+  {% if note %}<p class="warn-text small">{{ note }}</p>{% endif %}{% endif %}
+{#
+  Parts marked .cond are shown only when they fit: data-kind = event | task, data-repeat = once | series | DAILY …
+  (static/new.js). Hidden parts are disabled, so they aren't sent; the server ignores what doesn't fit anyway.
+#}
+<form method="post" action="{{ '/task/' ~ task.id ~ '/repeat' if repeat_mode else '/new' }}" class="card new-form" id="new-form">
+  <input type="hidden" name="back_to" value="{{ back_to }}">
+  {% if repeat_mode %}<input type="hidden" name="file_hash" value="{{ task.file_hash }}"><input type="hidden" name="mode" value="repeat">{% endif %}
+  <datalist id="tag-list">{% for t in tags %}<option value="{{ t }}">{% endfor %}</datalist>
+  <datalist id="project-list">{% for p in projects %}<option value="{{ p }}">{% endfor %}</datalist>
+  <datalist id="people-list">{% for p in people %}<option value="{{ p }}">{% endfor %}</datalist>
+
+  {% if repeat_mode %}
+  <div class="frow"><span class="flabel">Entry</span>
+    <span><b>{{ task.title }}</b> <span class="dim small">({{ "event" if v.get('kind') == 'event' else "task" }})</span>
+      <input type="radio" name="kind" value="{{ v.get('kind') }}" checked hidden>
+      <input type="hidden" name="title" value="{{ task.title }}"></span></div>
+  {% else %}
+  <div class="frow">
+    <span class="flabel">Type</span>
+    <div>
+      <div class="seg" role="radiogroup" aria-label="Type">
+        <label><input type="radio" name="kind" value="event"{% if v.get('kind') != 'task' %} checked{% endif %}><span>Event</span></label>
+        <label><input type="radio" name="kind" value="task"{% if v.get('kind') == 'task' %} checked{% endif %}><span>Task</span></label>
+      </div>
+      <p class="hint cond" data-kind="event">Happens at a time: a meeting, an appointment, a course. Cerberus ticks it done once it's over.</p>
+      <p class="hint cond" data-kind="task">Something to do. You tick it yourself.</p>
+    </div>
+  </div>
+
+  <label class="frow"><span class="flabel">Title</span>
+    <input name="title" required maxlength="80" value="{{ v.get('title', '') }}" autofocus></label>
+  {% endif %}
+
+  <label class="frow"><span class="flabel">Repeat</span>
+    <select name="repeat">
+      {% if not repeat_mode %}<option value="">Does not repeat</option>{% endif %}
+      {% for val, label in freqs.items() %}<option value="{{ val }}"{% if (v.get('repeat') or '')|upper == val %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+
+  <label class="frow">
+    <span class="flabel">
+      <span class="cond" data-kind="event" data-repeat="once">Date</span>
+      <span class="cond" data-kind="task" data-repeat="once">Deadline</span>
+      <span class="cond" data-repeat="series">First date</span>
+    </span>
+    <span class="inline">
+      <input type="date" name="day" value="{{ v.get('day', '') }}">
+      <span class="hint cond" data-kind="task" data-repeat="once">optional — leave empty for a task without deadline</span>
+      <span class="hint cond" data-repeat="series">the series starts here, or on the first matching day after it</span>
+    </span>
+  </label>
+
+  <fieldset class="frow cond" data-repeat="series">
+    <span class="flabel">Every</span>
+    <span class="inline"><input type="number" name="interval" class="num" min="1" max="99" value="{{ v.get('interval') or 1 }}">
+      <span data-unit>week</span></span>
+  </fieldset>
+
+  <fieldset class="frow cond" data-repeat="WEEKLY">
+    <span class="flabel">On</span>
+    <span class="days">{% for d in weekdays %}<label class="daybtn"><input type="checkbox" name="weekdays" value="{{ d }}"{% if d in vdays %} checked{% endif %}><span>{{ day_names[d] }}</span></label>{% endfor %}</span>
+  </fieldset>
+
+  <fieldset class="frow cond" data-repeat="MONTHLY">
+    <span class="flabel">On</span>
+    <span class="choices">
+      <label class="inline"><input type="radio" name="monthly" value="day"{% if v.get('monthly') != 'weekday' %} checked{% endif %}>
+        day <b data-dom>–</b> of the month <span class="hint">(the first date's day)</span></label>
+      <label class="inline"><input type="radio" name="monthly" value="weekday"{% if v.get('monthly') == 'weekday' %} checked{% endif %}> the
+        <select name="nth">{% for n, w in positions.items() %}<option value="{{ n }}"{% if v.get('nth') == n|string %} selected{% endif %}>{{ w }}</option>{% endfor %}</select>
+        <select name="nthday">{% for d in weekdays %}<option value="{{ d }}"{% if v.get('nthday') == d %} selected{% endif %}>{{ day_names[d] }}</option>{% endfor %}</select>
+        <span class="hint">e.g. the last Friday</span></label>
+    </span>
+  </fieldset>
+
+  <div class="frow cond" data-repeat="YEARLY">
+    <span class="flabel">On</span>
+    <span>every year on <b data-yday>–</b> <span class="hint">(the first date)</span></span>
+  </div>
+
+  <div class="frow">
+    <span class="flabel">
+      <span class="cond" data-kind="event">Time</span>
+      <span class="cond" data-kind="task" data-repeat="once">By</span>
+      <span class="cond" data-kind="task" data-repeat="series">At</span>
+    </span>
+    <span class="inline">
+      <input type="time" name="start" value="{{ v.get('start', '') }}">
+      <fieldset class="inline cond" data-kind="event">to <input type="time" name="end" value="{{ v.get('end', '') }}"></fieldset>
+      <span class="hint cond" data-kind="event">leave empty for all day</span>
+      <span class="hint cond" data-kind="task">optional</span>
+    </span>
+  </div>
+
+  {% if not repeat_mode %}
+  {% set tz = v.get('tz') or default_tz %}
+  <label class="frow"><span class="flabel">Time zone</span>
+    <span class="inline">
+      <select name="tz"{% if follow_calendar %} data-follow-calendar{% endif %}>
+        <optgroup label="Common">{% for z in common_zones %}<option{% if z == tz %} selected{% endif %}>{{ z }}</option>{% endfor %}</optgroup>
+        <optgroup label="All">{% for z in zones %}<option{% if z == tz %} selected{% endif %}>{{ z }}</option>{% endfor %}</optgroup>
+      </select>
+      <span class="hint">the times above are in this zone; TaskNotes gets them in {{ default_tz }}</span>
+    </span>
+  </label>
+  {% endif %}
+
+  <fieldset class="frow cond" data-repeat="series">
+    <span class="flabel">Ends</span>
+    <span class="choices">
+      <label class="inline"><input type="radio" name="ends" value="never"{% if v.get('ends') != 'on' %} checked{% endif %}> never</label>
+      <label class="inline"><input type="radio" name="ends" value="on"{% if v.get('ends') == 'on' %} checked{% endif %}> on
+        <input type="date" name="until" value="{{ v.get('until', '') }}"></label>
+    </span>
+  </fieldset>
+
+  {% if not repeat_mode %}
+  <hr>
+
+  <label class="frow"><span class="flabel">Place</span>
+    <input name="location" maxlength="120" value="{{ v.get('location', '') }}" placeholder="optional"></label>
+  <label class="frow"><span class="flabel">Tags</span>
+    <input name="tags" list="tag-list" data-tags value="{{ v.get('tags', '') }}" placeholder="one or more: personal work" title="Several tags: separate them with spaces"></label>
+  <label class="frow"><span class="flabel">Projects</span>
+    <input name="projects" list="project-list" data-projects value="{{ v.get('projects', '') }}" placeholder="optional: a note, another note" title="Links to notes (TaskNotes projects); several: separate them with commas"></label>
+  <label class="frow"><span class="flabel">People</span>
+    <input name="people" list="people-list" data-projects value="{{ v.get('people', '') }}" placeholder="optional: Maria Example, another person" title="Person notes (links); several: separate them with commas"></label>
+
+  {% endif %}
+
+  <div class="frow">
+    <span class="flabel">{{ "Will become" if repeat_mode else "Will create" }}</span>
+    <div id="new-preview" class="preview" aria-live="polite" hx-post="/new/preview" hx-include="#new-form" hx-sync="this:replace"
+         hx-trigger="load, change delay:30ms from:#new-form, input delay:400ms from:#new-form">…</div>
+  </div>
+
+  <div class="frow">
+    <span></span>
+    <span class="inline"><button type="submit">{{ "Save the repeat" if repeat_mode else "Create in TaskNotes" }}</button> <a href="{{ back_url }}" data-back="{{ back_to.split('?')[0] }}">Cancel</a></span>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('new.js') }}" defer></script>{% endblock %}

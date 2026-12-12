@@ -1,0 +1,10 @@
+{% if error %}
+  <p class="warn-text">⚠ {{ error[:1]|upper }}{{ error[1:] }}.</p>
+{% else %}
+  {% set it = d.item %}
+  <p><b>{{ "Event" if it.kind == "event" else "Task" }}</b> “{{ it.title or "(no title yet)" }}”, {{ d.summary }}.</p>
+  {% if d.first_dates %}<p class="small">First dates: {% for x in d.first_dates %}{{ x.strftime("%a") }} {{ x.day }} {{ x.strftime("%b %Y") }}{% if not loop.last %} · {% endif %}{% endfor %} …</p>{% endif %}
+  {% for n in d.notes %}<p class="small">{{ n }}</p>{% endfor %}
+  {% if it.kind == "event" %}<p class="small dim">{{ "Each date is ticked done once it's over." if it.recurrence else "Ticked done once it's over." }}</p>{% endif %}
+  {% if mode == 'repeat' %}<p class="small dim">Done and cancelled dates stay.</p>{% elif d.file %}<p class="small dim">File: TaskNotes/{{ d.file }}{% if it.tags %} · tags: {{ it.tags|join(", ") }}{% endif %}{% if it.location %} · place: {{ it.location }}{% endif %}{% if it.projects %} · projects: {% for p in it.projects %}[[{{ p }}]]{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if it.people %} · people: {% for p in it.people %}[[{{ p }}]]{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>{% endif %}
+{% endif %}

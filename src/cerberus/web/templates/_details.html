@@ -1,0 +1,95 @@
+<div class="details">
+  <h3>{{ t.title }}</h3>
+  {% if obsidian_on() and (occ or ev.day) %}<p class="small"><a href="/obsidian/daily?day={{ occ or ev.day }}">📓 daily note of {{ occ or ev.day }}</a></p>{% endif %}
+  <p class="dim">{{ t.rel }}{% if occ %} · occurrence {{ occ }}{% endif %}{% if event_tag in t.tags %} · event{% endif %}</p>
+  <dl>
+    {% for k, v in t.fields.items() if k not in ("title",) %}
+      <dt>{{ k }}</dt><dd>{{ v }}</dd>
+    {% endfor %}
+  </dl>
+  {% if t.body_preview %}
+    <h4>Note</h4>
+    <pre class="note">{{ t.body_preview }}</pre>
+  {% endif %}
+
+  {% if not hover %}
+  <div class="actions">
+    <form method="post" action="/task/{{ t.id }}/toggle" class="inline">
+      <input type="hidden" name="file_hash" value="{{ t.file_hash }}"><input type="hidden" name="back_to" value="{{ back_to }}">
+      {% if t.recurrence %}
+        {# the date shown (calendar, Tasks, Recurring); without one, today #}
+        {% set day = occ or today.isoformat() %}
+        {% set on = "today" if day == today.isoformat() else "on " ~ day %}
+        <input type="hidden" name="occ" value="{{ day }}">
+        <button type="submit" class="secondary">{{ ("Not done " ~ on) if day in t.complete_instances|map('string') else ("Done " ~ on) }}</button>
+      {% else %}
+        <button type="submit" class="secondary">{{ "Mark open again" if t.status in completed else "Mark done" }}</button>
+      {% endif %}
+    </form>
+
+    {% if t.recurrence and occ %}
+      <form method="post" action="/task/{{ t.id }}/skip" class="inline">
+        <input type="hidden" name="file_hash" value="{{ t.file_hash }}"><input type="hidden" name="back_to" value="{{ back_to }}">
+        <input type="hidden" name="occ" value="{{ occ }}">
+        <button type="submit" class="secondary">Cancel {{ occ }} only</button>
+      </form>
+      <details><summary>Move {{ occ }} only</summary>
+        <form method="post" action="/task/{{ t.id }}/move" class="inline">
+          <input type="hidden" name="file_hash" value="{{ t.file_hash }}"><input type="hidden" name="back_to" value="{{ back_to }}">
+          <input type="hidden" name="occ" value="{{ occ }}">
+          <input type="date" name="new_day" value="{{ occ }}" required>
+          <input type="time" name="start" value="{{ ev.start }}"> – <input type="time" name="end" value="{{ ev.end }}">
+          <button type="submit">Move</button>
+        </form>
+        <p class="small dim">That date is skipped in the series and a one-off copy is made on the new date; the series stays as it is.</p>
+      </details>
+    {% endif %}
+
+    <details><summary>Edit</summary>
+      <form method="post" action="/task/{{ t.id }}/edit" class="edit-form">
+        <input type="hidden" name="file_hash" value="{{ t.file_hash }}"><input type="hidden" name="back_to" value="{{ back_to }}">
+        <label>Title <input name="title" value="{{ t.title }}" maxlength="80"></label>
+        {% if not t.recurrence %}
+          <label>Date <input type="date" name="day" value="{{ ev.day }}"></label>
+        {% endif %}
+        <label>{{ "Time (all dates)" if t.recurrence else "From" }} <input type="time" name="start" value="{{ ev.start }}"></label>
+        <label>To <input type="time" name="end" value="{{ ev.end }}"></label>
+        <label>Deadline <input type="date" name="due_day" value="{{ ev.due_day }}"> <input type="time" name="due_time" value="{{ ev.due_time }}"></label>
+        <label>Tags <input name="tags" value="{{ ev.tags }}" placeholder="one or more: personal work" title="Several tags: separate them with spaces"></label>
+        <input type="hidden" name="has_projects" value="1"><input type="hidden" name="has_people" value="1">
+        <label>Projects <input name="projects" value="{{ ev.projects }}" placeholder="optional: a note, another note" title="Links to notes (TaskNotes projects); several: separate them with commas"></label>
+        <label>People <input name="people" value="{{ ev.people }}" placeholder="optional: Maria Example, another person" title="Person notes (links); several: separate them with commas"></label>
+        <label>Status <select name="status">{% for s in statuses %}<option{% if s|lower == (t.status or '')|lower %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+        <button type="submit">Save</button>
+      </form>
+    </details>
+
+    {% if t.recurrence %}
+      <a class="button secondary" href="/task/{{ t.id }}/repeat?back_to={{ src }}">Change repeat…</a>
+      <details><summary>Stop the series</summary>
+        <form method="post" action="/task/{{ t.id }}/until" class="inline">
+          <input type="hidden" name="file_hash" value="{{ t.file_hash }}"><input type="hidden" name="back_to" value="{{ back_to }}">
+          last date <input type="date" name="until_day" value="{{ today.isoformat() }}" required> <button type="submit">Stop here</button>
+        </form>
+        <p class="small dim">Past dates stay (with their ticks); nothing after this date.</p>
+        {% if 'UNTIL=' in t.recurrence %}
+        <form method="post" action="/task/{{ t.id }}/until" class="inline">
+          <input type="hidden" name="file_hash" value="{{ t.file_hash }}"><input type="hidden" name="back_to" value="{{ back_to }}">
+          <input type="hidden" name="remove_end" value="1">
+          <button type="submit" class="secondary">Remove the end date (repeat again without end)</button>
+        </form>
+        {% endif %}
+      </details>
+    {% endif %}
+
+    <details><summary>Delete…</summary>
+      <form method="post" action="/task/{{ t.id }}/delete" class="inline">
+        <input type="hidden" name="file_hash" value="{{ t.file_hash }}"><input type="hidden" name="back_to" value="{{ back_to }}">
+        <label class="check"><input type="checkbox" name="confirm" value="yes" required> yes, delete “{{ t.title }}”{% if t.recurrence %} with all its dates, past ones too{% endif %}</label>
+        <button type="submit" class="danger-btn">Delete</button>
+      </form>
+      <p class="small dim">For entries made by mistake. {% if t.recurrence %}To keep the past dates, use “Stop the series” instead. {% endif %}A copy is kept in the data folder (versions).</p>
+    </details>
+  </div>
+  {% endif %}
+</div>

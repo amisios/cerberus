@@ -1,0 +1,12 @@
+.venv
+.git
+.pytest_cache
+**/__pycache__
+prototypes
+tests
+deploy
+devdata
+data
+backups
+*.env
+.env

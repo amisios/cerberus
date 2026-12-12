@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Backup {{ name }} · Cerberus{% endblock %}
+{% block main %}
+<p><a href="/backups" data-back="backups">← all backups</a></p>
+<h1>Backup {{ name }}</h1>
+
+<section class="card">
+  <h2>Restore one file</h2>
+  <p class="dim">The current version of the file is kept in <code>versions/</code> first.</p>
+  <form method="post" action="/backups/{{ name }}/restore-file" class="inline">
+    <input name="file" list="backup-files" required placeholder="e.g. Tasks/Dentist.md" size="40">
+    <datalist id="backup-files">{% for f in files %}<option value="{{ f }}">{% endfor %}</datalist>
+    <button type="submit">Restore this file</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Restore the whole TaskNotes folder</h2>
+  {% if not plan %}
+    <p class="dim">First see what would change. Nothing is changed by this button.</p>
+    <form method="post" action="/backups/{{ name }}/plan-tasknotes"><button type="submit">Show what would change</button></form>
+  {% else %}
+    <p>From this backup: <b>{{ plan.overwrite|length }}</b> files overwritten, <b>{{ plan.create|length }}</b> brought back,
+       <b>{{ plan.delete|length }}</b> deleted (made after the backup), {{ plan.unchanged }} unchanged.</p>
+    {% for label, items in (("Overwritten", plan.overwrite), ("Brought back", plan.create), ("Deleted", plan.delete)) %}
+      {% if items %}<details open><summary>{{ label }} ({{ items|length }})</summary><ul>{% for f in items %}<li>{{ f }}</li>{% endfor %}</ul></details>{% endif %}
+    {% endfor %}
+    <form method="post" action="/backups/{{ name }}/restore-tasknotes" class="danger">
+      <label class="check"><input type="checkbox" name="confirm" value="yes" required> I understand: this changes my TaskNotes folder, and through syncing my other devices too. A fresh backup is made first.</label>
+      <button type="submit">Restore the whole folder</button>
+    </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Restore Cerberus's database</h2>
+  <form method="post" action="/backups/{{ name }}/restore-db" class="danger">
+    <label class="check"><input type="checkbox" name="confirm" value="yes" required> I understand: Cerberus's own records go back to this backup. A fresh backup is made first.</label>
+    <button type="submit">Restore the database</button>
+  </form>
+</section>
+
+<details><summary>Files in this backup ({{ files|length }})</summary><ul class="small">{% for f in files %}<li>{{ f }}</li>{% endfor %}</ul></details>
+{% endblock %}

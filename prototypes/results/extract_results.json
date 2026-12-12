@@ -1,0 +1,626 @@
+{
+ "Qwen3.8-27B": [
+  {
+   "id": 1,
+   "items": [
+    {
+     "type": "event",
+     "title": "Meet Sam to go through the draft",
+     "date": "2026-12-01",
+     "start_time": "14:00",
+     "end_time": null,
+     "location": "room 2.15",
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 92.26,
+   "tok_s": 30.96754556984929
+  },
+  {
+   "id": 2,
+   "items": [],
+   "ok": false,
+   "notes": [
+    "missing task 2026-12-15 None"
+   ],
+   "seconds": 0.33,
+   "tok_s": 30.734618859991517
+  },
+  {
+   "id": 3,
+   "items": [
+    {
+     "type": "event",
+     "title": "Maria's birthday dinner",
+     "date": "2026-12-04",
+     "start_time": "20:30",
+     "end_time": null,
+     "location": "at home",
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 2.21,
+   "tok_s": 30.962932455100063
+  },
+  {
+   "id": 6,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.31,
+   "tok_s": 30.731974160556128
+  },
+  {
+   "id": 7,
+   "items": [
+    {
+     "type": "change",
+     "title": "Appointment cancelled and rescheduled",
+     "date": "2026-12-02",
+     "start_time": "10:00",
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 2.16,
+   "tok_s": 30.970949249603873
+  },
+  {
+   "id": 8,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.32,
+   "tok_s": 30.787229457221144
+  },
+  {
+   "id": 9,
+   "items": [],
+   "ok": false,
+   "notes": [
+    "missing event 2026-11-29 ['19:00', '07:00']"
+   ],
+   "seconds": 0.31,
+   "tok_s": 30.7633620663135
+  },
+  {
+   "id": 10,
+   "items": [],
+   "ok": false,
+   "notes": [
+    "missing event null 15:00"
+   ],
+   "seconds": 0.3,
+   "tok_s": 30.780785402520333
+  },
+  {
+   "id": 11,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.31,
+   "tok_s": 30.784007092635232
+  },
+  {
+   "id": 12,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.31,
+   "tok_s": 30.784765235380313
+  },
+  {
+   "id": 13,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.33,
+   "tok_s": 30.78059591233686
+  },
+  {
+   "id": 14,
+   "items": [
+    {
+     "type": "event",
+     "title": "Reading group",
+     "date": "2026-12-04",
+     "start_time": "16:00",
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    },
+    {
+     "type": "task",
+     "title": "Read sections 3-4 of the paper",
+     "date": "2026-12-04",
+     "start_time": "16:00",
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 5.54,
+   "tok_s": 30.96812286074247
+  },
+  {
+   "id": 15,
+   "items": [
+    {
+     "type": "task",
+     "title": "Submit ethics form",
+     "date": "2026-12-08",
+     "start_time": "12:00",
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 2.15,
+   "tok_s": 30.963522905782128
+  },
+  {
+   "id": 17,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.33,
+   "tok_s": 30.772071268117056
+  },
+  {
+   "id": 18,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.39,
+   "tok_s": 30.77358641530801
+  }
+ ],
+ "gemma-4-31B": [
+  {
+   "id": 1,
+   "items": [
+    {
+     "type": "event",
+     "title": "Meet with Sam to go through the draft",
+     "date": "2026-12-01",
+     "start_time": "14:00",
+     "end_time": null,
+     "location": "room 2.15",
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 81.74,
+   "tok_s": 78.63277818591935
+  },
+  {
+   "id": 2,
+   "items": [
+    {
+     "type": "task",
+     "title": "Pay invoice Nr. 2026-1184",
+     "date": "2026-12-15",
+     "start_time": null,
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 1.55,
+   "tok_s": 78.77166614677368
+  },
+  {
+   "id": 3,
+   "items": [
+    {
+     "type": "event",
+     "title": "Maria's birthday dinner",
+     "date": "2026-12-05",
+     "start_time": "20:30",
+     "end_time": null,
+     "location": "at home",
+     "timezone": null
+    }
+   ],
+   "ok": false,
+   "notes": [
+    "missing event 2026-12-04 20:30"
+   ],
+   "seconds": 1.48,
+   "tok_s": 77.14719133054501
+  },
+  {
+   "id": 6,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.39,
+   "tok_s": 77.65137858929631
+  },
+  {
+   "id": 7,
+   "items": [
+    {
+     "type": "change",
+     "title": "Termin",
+     "date": "2026-11-29",
+     "start_time": null,
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    },
+    {
+     "type": "event",
+     "title": "Termin",
+     "date": "2026-12-02",
+     "start_time": "10:00",
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 2.27,
+   "tok_s": 79.30620609748667
+  },
+  {
+   "id": 8,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.39,
+   "tok_s": 55.48281142502053
+  },
+  {
+   "id": 9,
+   "items": [
+    {
+     "type": "event",
+     "title": "Coffee",
+     "date": "2026-11-29",
+     "start_time": "07:00",
+     "end_time": null,
+     "location": "gnwsto meros",
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 1.41,
+   "tok_s": 79.87536149777007
+  },
+  {
+   "id": 10,
+   "items": [
+    {
+     "type": "event",
+     "title": "Appointment",
+     "date": "2026-11-28",
+     "start_time": "15:00",
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": false,
+   "notes": [
+    "missing event null 15:00"
+   ],
+   "seconds": 1.36,
+   "tok_s": 78.84110432392039
+  },
+  {
+   "id": 11,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.48,
+   "tok_s": 55.47634765917551
+  },
+  {
+   "id": 12,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.38,
+   "tok_s": 77.42377905465565
+  },
+  {
+   "id": 13,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.42,
+   "tok_s": 72.45214277212249
+  },
+  {
+   "id": 14,
+   "items": [
+    {
+     "type": "event",
+     "title": "Reading group",
+     "date": "2026-12-04",
+     "start_time": "16:00",
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    },
+    {
+     "type": "task",
+     "title": "Read sections 3-4 of the paper for reading group",
+     "date": "2026-12-04",
+     "start_time": "16:00",
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 2.53,
+   "tok_s": 77.15597057900598
+  },
+  {
+   "id": 15,
+   "items": [
+    {
+     "type": "task",
+     "title": "Submit ethics form",
+     "date": "2026-12-08",
+     "start_time": "12:00",
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 1.42,
+   "tok_s": 77.2279440278152
+  },
+  {
+   "id": 17,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.39,
+   "tok_s": 55.32993238682262
+  },
+  {
+   "id": 18,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.39,
+   "tok_s": 77.20048967167735
+  }
+ ],
+ "Qwen3.8-Flash-Next": [
+  {
+   "id": 1,
+   "items": [
+    {
+     "type": "event",
+     "title": "Meeting to review draft",
+     "date": "2026-12-01",
+     "start_time": "14:00",
+     "end_time": null,
+     "location": "room 2.15",
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 23.84,
+   "tok_s": 21.828934996450474
+  },
+  {
+   "id": 2,
+   "items": [
+    {
+     "type": "task",
+     "title": "Pay invoice 2026-1184 (249.00 EUR)",
+     "date": "2026-12-15",
+     "start_time": null,
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 4.52,
+   "tok_s": 32.3699089326562
+  },
+  {
+   "id": 3,
+   "items": [
+    {
+     "type": "event",
+     "title": "Maria's birthday dinner",
+     "date": "2026-12-04",
+     "start_time": "20:30",
+     "end_time": null,
+     "location": "home",
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 3.73,
+   "tok_s": 36.74250071111188
+  },
+  {
+   "id": 6,
+   "items": [
+    {
+     "type": "event",
+     "title": "Workshop",
+     "date": null,
+     "start_time": null,
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 3.17,
+   "tok_s": 36.77914177167715
+  },
+  {
+   "id": 7,
+   "items": [
+    {
+     "type": "change",
+     "title": "Reschedule appointment to next Wednesday",
+     "date": "2026-12-02",
+     "start_time": "10:00",
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 3.49,
+   "tok_s": 37.487457321571156
+  },
+  {
+   "id": 8,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 1.21,
+   "tok_s": 36.711797703309934
+  },
+  {
+   "id": 9,
+   "items": [
+    {
+     "type": "event",
+     "title": "Coffee at the usual place",
+     "date": "2026-11-29",
+     "start_time": "07:00",
+     "end_time": null,
+     "location": "the usual place",
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 3.37,
+   "tok_s": 37.185855309028604
+  },
+  {
+   "id": 10,
+   "items": [],
+   "ok": false,
+   "notes": [
+    "missing event null 15:00"
+   ],
+   "seconds": 0.87,
+   "tok_s": 39.47981397111657
+  },
+  {
+   "id": 11,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 0.89,
+   "tok_s": 59.1870072681645
+  },
+  {
+   "id": 12,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 1.13,
+   "tok_s": 56.3481867153515
+  },
+  {
+   "id": 13,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 1.54,
+   "tok_s": 43.36659711949425
+  },
+  {
+   "id": 14,
+   "items": [
+    {
+     "type": "event",
+     "title": "Reading group",
+     "date": "2026-12-04",
+     "start_time": "16:00",
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    },
+    {
+     "type": "task",
+     "title": "Read sections 3-4 of the paper",
+     "date": "2026-12-04",
+     "start_time": null,
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 6.35,
+   "tok_s": 31.96143162749385
+  },
+  {
+   "id": 15,
+   "items": [
+    {
+     "type": "task",
+     "title": "Submit ethics form",
+     "date": "2026-12-08",
+     "start_time": "12:00",
+     "end_time": null,
+     "location": null,
+     "timezone": null
+    }
+   ],
+   "ok": true,
+   "notes": [],
+   "seconds": 3.73,
+   "tok_s": 35.31645369221346
+  },
+  {
+   "id": 17,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 1.28,
+   "tok_s": 39.404518910228624
+  },
+  {
+   "id": 18,
+   "items": [],
+   "ok": true,
+   "notes": [],
+   "seconds": 1.13,
+   "tok_s": 54.12251171752379
+  }
+ ]
+}

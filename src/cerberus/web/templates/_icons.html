@@ -1,0 +1,13 @@
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="{{ asset('icons/favicon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+  <link rel="manifest" href="{{ asset('icons/site.webmanifest') }}">
+{% set chosen = request.cookies.get('theme') %}
+{% if chosen == 'dark' %}
+  <meta name="theme-color" content="#1f1f1f">
+{% elif chosen == 'light' %}
+  <meta name="theme-color" content="#ffffff">
+{% else %}
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1f1f1f" media="(prefers-color-scheme: dark)">
+{% endif %}

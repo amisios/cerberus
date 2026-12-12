@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Backups · Cerberus{% endblock %}
+{% block main %}
+<h1>Backups</h1>
+<p class="dim">A backup is made every night: Cerberus's database and the whole TaskNotes folder. Open one to restore a single file, the database, or the whole folder.</p>
+<form method="post" action="/backups/now"><button type="submit">Back up now</button></form>
+<table class="list">
+  <thead><tr><th>Backup</th><th>Made</th><th>Why</th><th>Files</th><th>Size</th></tr></thead>
+  <tbody>
+    {% for b in backups %}
+      <tr>
+        <td><a href="/backups/{{ b.name }}">{{ b.name }}</a></td>
+        <td class="nowrap">{{ b.created[:16]|replace("T", " ") }}</td>
+        <td>{{ b.reason }}</td>
+        <td>{{ b.files }}</td>
+        <td class="nowrap">{{ "{:,.0f}".format(b.size / 1024) }} KB</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="empty">No backups yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>Recent changes by Cerberus</h2>
+<table class="list small">
+  <thead><tr><th>When</th><th>What</th><th>File</th><th>Result</th><th>Old version kept in</th></tr></thead>
+  <tbody>
+    {% for w in writes %}
+      <tr class="{{ 'warn' if w['result'] != 'ok' else '' }}">
+        <td class="nowrap">{{ w['at'][:16]|replace("T", " ") }}</td>
+        <td>{{ w['action'] }}</td>
+        <td>{{ w['path'] }}</td>
+        <td>{{ w['result'] }}</td>
+        <td class="dim">{{ w['version_path'] or "" }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="empty">Nothing yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

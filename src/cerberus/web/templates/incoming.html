@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Incoming · Cerberus{% endblock %}
+{% block main %}
+<nav class="result-tabs">
+  <a class="{% if show != 'all' %}active{% endif %}" href="/incoming">Waiting for me <span class="count">{{ counts.get('new', 0) }}</span></a>
+  <a class="{% if show == 'all' %}active{% endif %}" href="/incoming?show=all">All, including handled
+    <span class="count">{{ counts.values()|sum }}</span></a>
+</nav>
+<p class="dim small">Tasks and events found in your mail. Nothing is in TaskNotes until you press <b>Add</b>; you can change every field first.
+  Times are in the zone you choose and are converted to {{ default_tz }} when added.</p>
+<datalist id="tag-list">{% for t in tags %}<option value="{{ t }}">{% endfor %}</datalist>
+<datalist id="project-list">{% for p in projects %}<option value="{{ p }}">{% endfor %}</datalist>
+<datalist id="people-list">{% for p in people %}<option value="{{ p }}">{% endfor %}</datalist>
+
+{% for r in rows %}
+  {% set d = dec.get(r['mail_id'], {}) %}
+  <section class="card incoming {{ 'done' if r['status'] != 'new' else '' }}" id="p-{{ r['id'] }}">
+    <div class="inc-head">
+      <span class="dim small">#{{ r['id'] }}</span>
+      <span class="badge kind-{{ r['kind'] }}">{{ {'event': 'event', 'task': 'task', 'change': 'changes an existing appointment'}[r['kind']] }}</span>
+      <span class="dim small">{% if r['source'] == 'telegram' and r['mail_kind'] == 'file' %}from a photo or PDF you sent the Telegram bot, read by {{ r['model'] or 'the model' }}{% else %}{{ {'invitation': 'from the invitation', 'chat-event': 'from a WhatsApp event', 'telegram': 'typed in the Telegram bot'}.get(r['source']) or "found by " ~ (r['model'] or 'the model') }}{% endif %}</span>
+      {% if r['status'] != 'new' %}<span class="badge res-nothing">{{ labels.get(r['status'], r['status']) }}</span>{% if r['decided_by'] in ('llm', 'bot') %} <span class="badge by-{{ r['decided_by'] }}">by {{ {'llm': 'LLM', 'bot': 'the bot'}[r['decided_by']] }}</span>{% endif %}{% if r['reason'] %} <span class="small dim">{{ r['reason'] }}</span>{% endif %}{% if r['task_path'] %} <span class="small">→ {{ r['task_path'] }}</span>{% endif %}{% endif %}
+      {% if r['status'] == 'new' and r['undone_by'] == 'llm' %}<span class="badge by-llm" title="{{ r['undone_at'] }}">undone by LLM</span>{% endif %}
+    </div>
+    {% if r['warning'] %}<p class="warn-text"><b>⚠ {{ r['warning'] }}</b></p>{% endif %}
+    {% if ov.get(r['id']) %}<p class="overlap">⚠ Already at that time: {{ ov[r['id']]|join("; ") }}</p>{% endif %}
+    {% if earlier.get(r['id']) %}<p class="small dim">Replaces earlier proposals from this conversation (its newest mail decides):
+      {% for e in earlier[r['id']] %}#{{ e['id'] }} {{ e['title'] }} {{ e['date'] or '' }} {{ e['start_time'] or '' }}{% if not loop.last %} · {% endif %}{% endfor %}
+      — they are under "All", with Undo.</p>{% endif %}
+
+    {% if r['status'] == 'new' and r['kind'] != 'change' %}
+    <form method="post" action="/incoming/{{ r['id'] }}/add" class="inc-form"><input type="hidden" name="show" value="{{ 'all' if show == 'all' else 'new' }}">
+      <label>Type <select name="kind"><option value="event"{% if r['kind'] == 'event' %} selected{% endif %}>event</option><option value="task"{% if r['kind'] == 'task' %} selected{% endif %}>task</option></select></label>
+      <label class="grow">Title <input name="title" value="{{ r['title'] }}" maxlength="80" required></label>
+      <label>{{ "Deadline" if r['kind'] == 'task' else "Date" }} <input type="date" name="day" value="{{ r['date'] or '' }}"></label>
+      <label>{{ "By" if r['kind'] == 'task' else "From" }} <input type="time" name="start" value="{{ r['start_time'] or '' }}"></label>
+      <label>To <input type="time" name="end" value="{{ r['end_time'] or '' }}"></label>
+      <label>Time zone <select name="tz">{% for z in zones %}<option{% if z == (r['timezone'] or default_tz) %} selected{% endif %}>{{ z }}</option>{% endfor %}</select></label>
+      <label class="grow">Place <input name="location" value="{{ r['location'] or '' }}" maxlength="120"></label>
+      <label>Tags <input name="tags" value="{{ r['tag'] or '' }}" list="tag-list" data-tags placeholder="one or more: work personal" title="Several tags: separate them with spaces"></label>
+      <label>Projects <input name="projects" list="project-list" data-projects placeholder="optional: a note, another note" title="Links to notes (TaskNotes projects); several: separate them with commas"></label>
+      <label class="grow">People <input name="people" list="people-list" data-projects value="{{ people_of(r)|join(', ') }}" placeholder="optional: Maria Example, another person" title="Person notes (links); several: separate them with commas"></label>
+      <label class="inc-note">Note <textarea name="body" rows="{{ 3 if r['body'] else 1 }}" maxlength="4000" placeholder="optional: your own words, written into the entry below its fields">{{ r['body'] or '' }}</textarea></label>
+      {% if r['recurrence'] %}<p class="small dim">Repeats: {{ r['recurrence'] }}</p>{% endif %}
+      <div class="inc-buttons">
+        <button type="submit">Add to TaskNotes</button>
+        <button type="submit" class="secondary" formaction="/incoming/{{ r['id'] }}/already" formnovalidate>Already in calendar</button>
+        <button type="submit" class="secondary" formaction="/incoming/{{ r['id'] }}/reject" formnovalidate>Reject</button>
+      </div>
+    </form>
+    {% elif r['status'] == 'new' %}
+      <p><b>{{ r['title'] }}</b> {{ "cancelled" if r['raw'] and '"cancelled": true' in r['raw'] else "moved to" }}
+        {{ r['date'] or '' }} {{ r['start_time'] or '' }}{% if r['location'] %} · {{ r['location'] }}{% endif %}</p>
+      <div class="inc-buttons">
+        <a class="button" href="/incoming/{{ r['id'] }}/apply">Apply…</a>
+        <form method="post" action="/incoming/{{ r['id'] }}/dismiss" class="inline"><input type="hidden" name="show" value="{{ 'all' if show == 'all' else 'new' }}"><button type="submit" class="secondary">Dismiss</button></form>
+      </div>
+    {% else %}
+      <p><b>{{ r['title'] }}</b> {{ r['date'] or '' }} {{ r['start_time'] or '' }}{% if r['end_time'] %}–{{ r['end_time'] }}{% endif %}{% if r['location'] %} · {{ r['location'] }}{% endif %}</p>
+      {% if r['status'] in undoable %}<form method="post" action="/incoming/{{ r['id'] }}/undo"><button type="submit" class="secondary">Undo</button></form>
+      {% elif r['status'] in ('added', 'applied') and r['undo'] %}<form method="post" action="/incoming/{{ r['id'] }}/undo"><button type="submit" class="secondary"
+        title="only while the entry is unchanged; a copy is kept">Undo: {{ "remove the entry" if r['status'] == 'added' else "change the entry back" }}</button></form>{% endif %}
+    {% endif %}
+
+    {% if r['mail_id'] %}
+    <p class="inc-source small">
+      {% if r['mail_kind'] == 'file' %}
+      Sent to the Telegram bot: <a href="/mail/{{ r['mail_id'] }}?from=incoming">see the file and what was read</a>
+      · {{ local(r['sent_at']) }}
+      {% elif r['mail_kind'] == 'chat' %}
+      From the {{ {'whatsapp': 'WhatsApp', 'signal': 'Signal'}.get(r['chat_network'], r['chat_network']) }} chat
+      <a href="/mail/{{ r['mail_id'] }}?from=incoming">{{ r['subject'] or "(chat)" }}</a> · {{ r['chat_day'] }} · {{ r['n_messages'] }} messages
+      · {{ r['chat_account'] or '' }}
+      {% else %}
+      From the mail <a href="/mail/{{ r['mail_id'] }}?from=incoming">{{ r['subject'] or "(no subject)" }}</a>
+      · {{ r['from_name'] or r['from_addr'] }} · {{ local(r['sent_at']) }} · {{ r['account_name'] or r['account_address'] or '' }}
+      {% endif %}
+      {% if r['mail_kind'] == 'file' and not d %}
+      <br><span class="dim">Not filtered: you sent it to the Telegram bot.</span>
+      {% else %}
+      <br><span class="dim">Model: kind {{ d.get('kind', {}).answer or '–' }} · appointment {{ d.get('appointment', {}).answer or '–' }}
+      · to do {{ d.get('todo', {}).answer or '–' }} · AI instructions {{ "%.2f"|format(d['injection'].value) if d.get('injection') else '–' }}
+      · filter: {{ r['mail_result'] }}</span>
+      {% endif %}
+    </p>
+    {% endif %}
+  </section>
+{% else %}
+  <p class="empty">Nothing waiting. New proposals appear after the worker's next run (or press "Check now" in the Mail filter).</p>
+{% endfor %}
+{% endblock %}

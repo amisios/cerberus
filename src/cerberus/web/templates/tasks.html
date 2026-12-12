@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Tasks · Cerberus{% endblock %}
+{% block main %}
+<form class="toolbar" hx-get="/tasks" hx-target="#groups" hx-trigger="change" hx-push-url="true">
+  <label>Tag
+    <select name="tag">
+      <option value="">all</option>
+      {% for t in tags %}<option value="{{ t }}"{% if t == tag %} selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="check"><input type="checkbox" name="events" value="1"{% if show_events %} checked{% endif %}> show events</label>
+  <span class="dim">Done items are hidden, except today's.</span>
+  <a class="button" href="/new?kind=task&back_to=tasks">+ New</a>
+  {% if obsidian_on() %}<a class="button secondary" href="/obsidian/daily" title="open today's daily note in Obsidian">📓 Today's note</a>{% endif %}
+</form>
+<div id="groups">{% include "_task_groups.html" %}</div>
+{% endblock %}

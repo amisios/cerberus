@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Recurring · Cerberus{% endblock %}
+{% block main %}
+<div class="toolbar"><span class="dim">Every repeating task and event in TaskNotes. Click one to cancel or move a single date, edit it, or end the series.</span>
+  <a class="button" href="/new?kind=event&repeat=WEEKLY&back_to=recurring">+ New repeat</a></div>
+<table class="list">
+  <thead><tr><th>What</th><th>Repeats</th><th>Next</th><th>Tags</th></tr></thead>
+  <tbody>
+    {% for r in rows %}
+      {% set t = r.task %}
+      <tr class="{% if event_tag in t.tags %}is-event{% endif %}" hx-get="/details/{{ t.id }}?from=recurring{% if r.day %}&occ={{ r.day }}{% endif %}" hx-target="#details-body" hx-trigger="click" tabindex="0">
+        <td class="title">{{ t.title }}</td>
+        <td>{{ r.recurring_text }}</td>
+        <td class="nowrap">{{ r.when|when(today) if r.when else "–" }}</td>
+        <td>{% for tg in t.tags if tg not in ("task", "recurring") %}<span class="tag">{{ tg }}</span>{% endfor %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="empty">No recurring tasks.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,46 @@
+<!doctype html>
+{% set theme = request.cookies.get('theme') if request.cookies.get('theme') in ('light', 'dark') else 'auto' %}
+<html lang="en"{% if theme != 'auto' %} data-theme="{{ theme }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Cerberus{% endblock %}</title>
+{% include "_icons.html" %}
+  <link rel="stylesheet" href="{{ asset('app.css') }}">
+  <script src="{{ asset('vendor/htmx.min.js') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/calendar">{% with size=22 %}{% include "_crest.html" %}{% endwith %}Cerberus</a>
+    <nav class="tabs">
+      {% for key, label, href, note in tabs %}
+        {% if href %}
+          <a class="tab{% if key == tab %} active{% endif %}" href="{{ href }}">{{ label }}</a>
+        {% else %}
+          <span class="tab later" title="{{ note }}">{{ label }}</span>
+        {% endif %}
+      {% endfor %}
+    </nav>
+    <button type="button" class="theme-switch" data-theme-switch data-theme-now="{{ theme }}"
+            title="Light or dark page; Auto follows the system">{{ {'light': '☀︎ Light', 'dark': '☾ Dark'}.get(theme, '◐ Auto') }}</button>
+    <a class="logout" href="/logout">Log out</a>
+  </header>
+  <main>
+    {% if msg %}<div class="msg" role="status">{{ msg }}<button type="button" class="msg-close" data-close-msg aria-label="Close">×</button></div>{% endif %}
+    {% block main %}{% endblock %}
+  </main>
+  <aside id="details-panel" class="details-panel" hidden>
+    <button type="button" class="close" data-close-details aria-label="Close">×</button>
+    <div id="details-body"></div>
+  </aside>
+  <footer>
+    <a href="/backups">Backups</a>
+    <span>Events ticked: {{ last_tick }}</span>
+    <span>Last nightly backup: {{ last_backup }}</span>
+    <span class="dim">v{{ version }}</span>
+  </footer>
+  <script src="{{ asset('app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

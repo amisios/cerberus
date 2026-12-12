@@ -1,0 +1,17 @@
+# Secrets and local data never go into git
+.env
+*.env
+!.env.example
+personal.env
+devdata/
+data/
+backups/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
